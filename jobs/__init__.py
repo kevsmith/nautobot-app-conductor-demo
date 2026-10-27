@@ -9,6 +9,7 @@ import time
 from nautobot.apps.jobs import IntegerVar, Job, JSONVar, ObjectVar, StringVar, register_jobs
 from nautobot.dcim.models import Device
 from nautobot.extras.models import Status
+from nautobot_tools.jobs.ping import PingJob
 
 name = "Conductor Demo"  # pylint: disable=invalid-name
 
@@ -72,4 +73,29 @@ class Sleep(Job):
         return {"slept": seconds}
 
 
-register_jobs(SetDeviceStatus, CloseChange, Sleep)
+class StrictPingJob(PingJob):
+    """Ping a target, and fail the job when the target does not answer.
+
+    Tools' `PingJob` reports an unanswered ping only in its return value and ends without failing, so a Conductor
+    job step that runs it completes either way. This job calls `fail()` for that result, which fails the step.
+    """
+
+    class Meta:
+        """Meta attributes."""
+
+        name = "Strict Ping (ICMP)"
+        description = "Ping a target, and fail the job when the target does not answer."
+        has_sensitive_variables = False
+
+    def run(self, *args, **kwargs):
+        """Run Tools' ping, then fail the job if the ping did not succeed."""
+        result = super().run(*args, **kwargs)
+        # The ping's success path returns a dict. Its exception path returns a ToolResult and has already failed the job.
+        success = result.get("success") if isinstance(result, dict) else result.success
+        if success is not True and not self._failed:  # pylint: disable=protected-access
+            output = result.get("output") if isinstance(result, dict) else result.output
+            self.fail("The ping to %s did not succeed.\n%s", self.target, output)
+        return result
+
+
+register_jobs(SetDeviceStatus, CloseChange, Sleep, StrictPingJob)

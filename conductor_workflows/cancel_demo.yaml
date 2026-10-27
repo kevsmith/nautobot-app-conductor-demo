@@ -1,0 +1,25 @@
+---
+# A task, a 60-second Sleep job, and a task, for the Cancel run demo (Conductor architecture, section 15.3, Run 3).
+pipeline: cancel_demo
+description: Start a long job step, then cancel the run while it runs.
+version: "1.0"
+group: Field Engineering
+stages:
+  - id: prepare
+    type: task
+    config:
+      instructions: Prepare the change window.
+
+  - id: wait
+    type: job
+    after: [prepare]
+    config:
+      job: nautobot_app_conductor_demo.jobs.Sleep
+      inputs:
+        seconds: 60
+
+  - id: wrap_up
+    type: task
+    after: [wait]
+    config:
+      instructions: Confirm that the change window is closed.

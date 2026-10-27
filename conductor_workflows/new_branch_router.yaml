@@ -1,0 +1,62 @@
+---
+# The example workflow from the Conductor architecture (section 4.1), with this repository's jobs.
+# The `cab_signoff` approval step comes with Conductor's approval steps.
+pipeline: new_branch_router
+description: Install and turn up a new branch router.
+version: "1.0"
+group: Network Engineering
+inputs:
+  - {name: device, type: object, model: dcim.device, label: Router}
+  - {name: change_id, type: string, label: Change request ID}
+  - {name: target_status, type: string, default: Active}
+stages:
+  - id: rack_and_cable
+    type: task
+    config:
+      group: Field Engineering
+      instructions: |
+        Rack the router in the branch comms cabinet and connect the WAN circuit to Gi0/0.
+
+  - id: precheck_ping
+    type: job
+    after: [rack_and_cable]
+    config:
+      job: nautobot_tools.jobs.ping.PingJob
+      inputs:
+        target: {input: device, key: primary_ip4.host}
+        count: 4
+        ping_interval: 1
+
+  - id: precheck_ssh
+    type: job
+    after: [precheck_ping]
+    config:
+      job: nautobot_tools.jobs.ssh.SSHJob
+      inputs:
+        device: {input: device}
+
+  - id: set_active
+    type: job
+    after: [precheck_ssh]
+    config:
+      job: nautobot_app_conductor_demo.jobs.SetDeviceStatus
+      inputs:
+        device: {input: device}
+        status: {input: target_status}
+
+  - id: verify_service
+    type: task
+    after: [set_active]
+    config:
+      group: NOC
+      instructions: Confirm that the branch can reach the data center and the voice gateway.
+      allow_skip: false
+
+  - id: close_change
+    type: job
+    after: [verify_service]
+    config:
+      job: nautobot_app_conductor_demo.jobs.CloseChange
+      inputs:
+        change_id: {input: change_id}
+        precheck: {output: precheck_ping}

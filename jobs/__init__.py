@@ -1,0 +1,75 @@
+"""Demo jobs for Conductor workflows.
+
+Nautobot loads these jobs when it syncs this repository as a Git repository that provides jobs. Each job sets
+`has_sensitive_variables = False`, because Conductor refuses jobs that are flagged as having sensitive variables.
+"""
+
+import time
+
+from nautobot.apps.jobs import IntegerVar, Job, JSONVar, ObjectVar, StringVar, register_jobs
+from nautobot.dcim.models import Device
+from nautobot.extras.models import Status
+
+name = "Conductor Demo"  # pylint: disable=invalid-name
+
+
+class SetDeviceStatus(Job):
+    """Set the status of a device."""
+
+    device = ObjectVar(model=Device)
+    status = StringVar(description="The name of the status to set, for example Active.")
+
+    class Meta:
+        """Meta attributes."""
+
+        name = "Set Device Status"
+        description = "Set the status of a device."
+        has_sensitive_variables = False
+
+    def run(self, device, status):  # pylint: disable=arguments-differ
+        """Set the device's status and return the device and the status."""
+        device.status = Status.objects.get_for_model(Device).get(name=status)
+        device.validated_save()
+        self.logger.info("Set the status of %s to %s.", device, status, extra={"object": device})
+        return {"device": str(device.pk), "status": status}
+
+
+class CloseChange(Job):
+    """Close a change request. The demo only logs it."""
+
+    change_id = StringVar(description="The change request ID.")
+    precheck = JSONVar(required=False, description="The result of the precheck, for the change record.")
+
+    class Meta:
+        """Meta attributes."""
+
+        name = "Close Change"
+        description = "Close a change request. The demo only logs it."
+        has_sensitive_variables = False
+
+    def run(self, change_id, precheck):  # pylint: disable=arguments-differ
+        """Log the change request as closed and return it."""
+        self.logger.info("Closed change %s.", change_id)
+        return {"change_id": change_id, "closed": True, "precheck": precheck}
+
+
+class Sleep(Job):
+    """Wait for a number of seconds, for the cancel demo."""
+
+    seconds = IntegerVar(default=60, min_value=1, description="How long to wait, in seconds.")
+
+    class Meta:
+        """Meta attributes."""
+
+        name = "Sleep"
+        description = "Wait for a number of seconds."
+        has_sensitive_variables = False
+
+    def run(self, seconds):  # pylint: disable=arguments-differ
+        """Wait, then return how long it waited."""
+        self.logger.info("Sleeping for %s seconds.", seconds)
+        time.sleep(seconds)
+        return {"slept": seconds}
+
+
+register_jobs(SetDeviceStatus, CloseChange, Sleep)

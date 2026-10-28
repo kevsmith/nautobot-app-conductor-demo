@@ -1,6 +1,5 @@
 ---
 # The example workflow from the Conductor architecture (section 4.1), with this repository's jobs.
-# The `cab_signoff` approval step comes with Conductor's approval steps.
 pipeline: new_branch_router
 description: Install and turn up a new branch router.
 version: "1.0"
@@ -52,9 +51,13 @@ stages:
       instructions: Confirm that the branch can reach the data center and the voice gateway.
       allow_skip: false
 
+  - id: cab_signoff
+    type: approval
+    after: [set_active]
+
   - id: close_change
     type: job
-    after: [verify_service]
+    after: [verify_service, cab_signoff]
     config:
       job: nautobot_app_conductor_demo.jobs.CloseChange
       inputs:

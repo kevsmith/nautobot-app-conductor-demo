@@ -4,6 +4,7 @@ Nautobot loads these jobs when it syncs this repository as a Git repository that
 `has_sensitive_variables = False`, because Conductor refuses jobs that are flagged as having sensitive variables.
 """
 
+import random
 import time
 
 from nautobot.apps.jobs import IntegerVar, Job, JSONVar, ObjectVar, StringVar, register_jobs
@@ -98,4 +99,59 @@ class StrictPingJob(PingJob):
         return result
 
 
-register_jobs(SetDeviceStatus, CloseChange, Sleep, StrictPingJob)
+class AlwaysSucceed(Job):
+    """Succeed every time, for demos of a step that completes."""
+
+    class Meta:
+        """Meta attributes."""
+
+        name = "Always Succeed"
+        description = "Succeed every time."
+        has_sensitive_variables = False
+
+    def run(self):  # pylint: disable=arguments-differ
+        """Log and return a success."""
+        self.logger.info("Succeeded.")
+        return {"succeeded": True}
+
+
+class AlwaysFail(Job):
+    """Fail every time, for demos of a failed step and Retry."""
+
+    class Meta:
+        """Meta attributes."""
+
+        name = "Always Fail"
+        description = "Fail every time."
+        has_sensitive_variables = False
+
+    def run(self):  # pylint: disable=arguments-differ
+        """Fail the job."""
+        self.fail("This job always fails.")
+        return {"succeeded": False}
+
+
+class SometimesSucceed(Job):
+    """Succeed when a random number from 0.0 to 1.0 is less than 0.51, for demos of Retry."""
+
+    threshold = 0.51
+
+    class Meta:
+        """Meta attributes."""
+
+        name = "Sometimes Succeed"
+        description = "Succeed when a random number from 0.0 to 1.0 is less than 0.51."
+        has_sensitive_variables = False
+
+    def run(self):  # pylint: disable=arguments-differ
+        """Draw a random number, and fail the job when it is not less than the threshold."""
+        number = random.random()  # noqa: S311 - a demo outcome, not a secret
+        succeeded = number < self.threshold
+        if succeeded:
+            self.logger.info("Drew %.3f, which is less than %s.", number, self.threshold)
+        else:
+            self.fail("Drew %.3f, which is not less than %s.", number, self.threshold)
+        return {"number": number, "succeeded": succeeded}
+
+
+register_jobs(SetDeviceStatus, CloseChange, Sleep, StrictPingJob, AlwaysSucceed, AlwaysFail, SometimesSucceed)

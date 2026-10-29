@@ -1,0 +1,12 @@
+---
+# A bad file for demo step 7: the key "owner" is not a key of a workflow file, so the sync fails.
+pipeline: "cabinet_audit"
+description: "Audit the comms cabinet of a branch site."
+version: "1.0"
+group: "Field Engineering"
+owner: "NOC"
+stages:
+  - id: "audit_cabinet"
+    type: "task"
+    config:
+      instructions: "Count the patch cables in the comms cabinet and record the free ports."

@@ -1,0 +1,11 @@
+---
+# A bad file for demo step 7: the instructions hold a URL with a password, so the sync fails. The password is not real.
+pipeline: "survey_upload"
+description: "Upload the survey photos."
+version: "1.0"
+group: "Field Engineering"
+stages:
+  - id: "upload_photos"
+    type: "task"
+    config:
+      instructions: "Upload the photos to https://survey:not-a-real-password@files.example.com/lon-01/."

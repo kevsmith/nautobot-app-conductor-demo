@@ -1,0 +1,35 @@
+---
+# The site survey of the Conductor milestone 1 demo: four tasks for two groups, with two parallel branches.
+pipeline: "site_survey"
+description: "Survey a branch site before the network build."
+version: "1.0"
+group: "Field Engineering"
+stages:
+  - id: "book_access"
+    type: "task"
+    phase: "Prepare"
+    config:
+      group: "NOC"
+      instructions: "Book site access with the facilities team. Send the visit date to the field engineer."
+
+  - id: "survey_cabinet"
+    type: "task"
+    phase: "Survey"
+    after: ["book_access"]
+    config:
+      instructions: "Visit the site. Photograph the comms cabinet, and record the free rack units and power outlets."
+
+  - id: "check_circuit"
+    type: "task"
+    phase: "Survey"
+    after: ["book_access"]
+    config:
+      group: "NOC"
+      instructions: "Confirm with the carrier that the WAN circuit is delivered and tested to the cabinet."
+
+  - id: "sign_off"
+    type: "task"
+    phase: "Close"
+    after: ["survey_cabinet", "check_circuit"]
+    config:
+      instructions: "Check the photos and the circuit test result. Record the survey as complete."

@@ -1,8 +1,8 @@
 ---
-# The site survey of the Conductor milestone 1 demo: four tasks for two groups, with two parallel branches.
+# The site survey of the Conductor milestone 1 demo: four tasks for two groups, with two parallel branches. Revision 2, for demo step 5.
 pipeline: "site_survey"
 description: "Survey a branch site before the network build."
-version: "1.0"
+version: "1.1"
 group: "Field Engineering"
 stages:
   - id: "book_access"
@@ -32,4 +32,4 @@ stages:
     phase: "Close"
     after: ["survey_cabinet", "check_circuit"]
     config:
-      instructions: "Check the photos and the circuit test result. Record the survey as complete."
+      instructions: "Check the photos and the circuit test result. Attach the survey report to the ticket, and record the survey as complete."

@@ -1,0 +1,51 @@
+---
+# The turn-up of the Conductor milestone 2 demo: a task, then three jobs, then a check job.
+pipeline: "turn_up"
+description: "Turn up a service. A task, three jobs, and a check job."
+version: "1.0"
+group: "Field Engineering"
+inputs:
+  - name: "success_percent"
+    label: "Success percent"
+    type: "number"
+    default: 51
+    description: "The chance that the apply job succeeds, from 0 to 100."
+stages:
+  - id: "rack_and_cable"
+    type: "task"
+    phase: "Install"
+    config:
+      instructions: "Rack the device and connect its uplinks. Mark the task complete when the link lights are on."
+
+  - id: "prepare"
+    type: "job"
+    phase: "Configure"
+    after: ["rack_and_cable"]
+    config:
+      job: ".jobs.AlwaysSucceed"
+
+  - id: "apply"
+    type: "job"
+    phase: "Configure"
+    after: ["prepare"]
+    config:
+      job: ".jobs.SometimesSucceed"
+      inputs:
+        success_percent: {input: "success_percent"}
+
+  - id: "settle"
+    type: "job"
+    phase: "Configure"
+    after: ["apply"]
+    config:
+      job: ".jobs.AlwaysSucceed"
+
+  - id: "check"
+    type: "job"
+    phase: "Verify"
+    after: ["settle"]
+    require:
+      key: "success"
+      equals: true
+    config:
+      job: ".jobs.ReportCheck"

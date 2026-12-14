@@ -8,6 +8,7 @@ Demo data for Nautobot Conductor.
 - `m1`: milestone 1 only. It holds the task workflow `site_survey`.
 - `m1-v2`: `m1` with revision 2 of `site_survey` (demo step 5).
 - `m1-bad-files`: `m1-v2` with two files that the sync refuses (demo step 7).
+- `m2`: milestone 2. It holds the workflows `turn_up`, `service_change`, and `long_wait`, and the demo jobs.
 
 ## Token
 

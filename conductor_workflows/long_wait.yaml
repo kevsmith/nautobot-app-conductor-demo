@@ -1,0 +1,14 @@
+---
+# A workflow with one long job step. In the Conductor milestone 2 demo, the presenter cancels this run,
+# and stops the worker while the step runs.
+pipeline: "long_wait"
+description: "Wait for 80 seconds in one job step."
+version: "1.0"
+group: "Field Engineering"
+stages:
+  - id: "wait"
+    type: "job"
+    config:
+      job: ".jobs.Sleep"
+      inputs:
+        seconds: 80

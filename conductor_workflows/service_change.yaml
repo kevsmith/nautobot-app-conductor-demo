@@ -1,0 +1,23 @@
+---
+# A workflow for the Conductor milestone 2 demo. Its first step must not run two times,
+# and a person starts its second step.
+pipeline: "service_change"
+description: "Change a service. A record step that nobody can retry, then an activate step that a NOC member starts."
+version: "1.0"
+group: "Field Engineering"
+stages:
+  - id: "create_record"
+    type: "job"
+    phase: "Record"
+    retry: "never"
+    config:
+      job: ".jobs.AlwaysFail"
+
+  - id: "activate"
+    type: "job"
+    phase: "Activate"
+    after: ["create_record"]
+    start: "manual"
+    config:
+      job: ".jobs.AlwaysSucceed"
+      group: "NOC"
